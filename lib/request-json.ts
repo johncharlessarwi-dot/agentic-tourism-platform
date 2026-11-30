@@ -5,7 +5,7 @@ export class RequestTooLargeError extends Error {
 export function isJsonContentType(request: Request): boolean {
   const contentType = request.headers.get("content-type") ?? "";
   if (contentType.length > 512) return false;
-  return /^application\/json(?:\s*;\s*[a-z0-9!#$%&\x27*+.^_`|~-]+\s*=\s*(?:[a-z0-9!#$%&\x27*+.^_`|~-]+|"(?:[^"\\\\]|\\\\.)*")\s*)*$/i.test(contentType);
+  return /^application\/json(?:\s*;\s*[a-z0-9!#$%&\x27*+.^_`|~-]+\s*=\s*(?:[a-z0-9!#$%&\x27*+.^_`|~-]+|"(?:[^"\\\r\n]|\\[\t\x20-\x7e])*")\s*)*$/i.test(contentType);
 }
 
 /** Read a bounded JSON body without buffering an arbitrarily large request. */

@@ -51,3 +51,10 @@ it('rejects mismatched content length in supplied JSON stream',async()=>{
  const req=new Request('http://localhost',{method:'POST',headers:{'content-length':'1'},body:'{}'});
  await expect(readLimitedJson(req)).rejects.toThrow('Content-Length mismatch');
 });
+
+it("accepts escaped quotes and backslashes in JSON media type parameters", () => {
+  const request = (contentType: string) => new Request("http://localhost", { headers: { "content-type": contentType } });
+  expect(isJsonContentType(request('application/json; note="a\\"b"'))).toBe(true);
+  expect(isJsonContentType(request('application/json; note="a\\\\b"'))).toBe(true);
+  expect(isJsonContentType(request('application/json; note="a\\"'))).toBe(false);
+});
