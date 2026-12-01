@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enquirySchema, normalizeDestination, parseTravellerCount } from "../lib/tourism";
+import { enquirySchema, isValidDestinationInput, normalizeDestination, parseTravellerCount } from "../lib/tourism";
 
 describe("tourism domain", () => {
   it("accepts a valid guest enquiry", () => {
@@ -40,4 +40,25 @@ it("parses only decimal traveller counts in the supported range", () => {
  for (const value of ["", "0x10", "1e2", "2.0", "+2", "-1", "Infinity", "101", "1234"]) {
   expect(parseTravellerCount(value)).toBeNull();
  }
+});
+
+
+describe("guest destination input safety", () => {
+  it("accepts trimmed, ordinary destination names", () => {
+    expect(isValidDestinationInput("  Lake Manyara  ")).toBe(true);
+    expect(isValidDestinationInput("Kilimanjaro")).toBe(true);
+  });
+
+  it("rejects short, oversized, non-string and control-character input", () => {
+    for (const value of ["x", "x".repeat(121), "Serengeti\nAdmin", "Zanzibar\u0000Beach", "Serengeti\u202e"]) {
+      expect(isValidDestinationInput(value)).toBe(false);
+    }
+    expect(isValidDestinationInput(42)).toBe(false);
+    expect(enquirySchema.safeParse({
+      fullName: "Asha Mushi",
+      email: "asha@example.com",
+      destination: "Serengeti\u202e",
+      travellers: 2,
+    }).success).toBe(false);
+  });
 });
