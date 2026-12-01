@@ -26,3 +26,9 @@ it('rejects impossible travel dates when called outside schema validation',()=>{
 it('rejects malformed optional messages from untyped callers',()=>{
  expect(()=>scoreEnquiry({...base,message:42 as unknown as string})).toThrow(RangeError);
 });
+
+it('rejects oversized and unsafe direct messages',()=>{
+ expect(()=>scoreEnquiry({...base,message:'x'.repeat(2001)})).toThrow(RangeError);
+ expect(()=>scoreEnquiry({...base,message:'note\u0000injected'})).toThrow(RangeError);
+ expect(()=>scoreEnquiry({...base,message:'line one\nline two'})).not.toThrow();
+});
