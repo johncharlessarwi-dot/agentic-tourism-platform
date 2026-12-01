@@ -5,7 +5,18 @@ export type LeadScore = { score: number; temperature: LeadTemperature; reasons: 
 
 export function scoreEnquiry(enquiry: TourismEnquiry, now = new Date()): LeadScore {
   if (!(now instanceof Date) || !Number.isFinite(now.getTime())) throw new RangeError("Invalid scoring date");
-  if (!enquiry || !Number.isSafeInteger(enquiry.travellers) || enquiry.travellers < 1 || enquiry.travellers > 100) throw new RangeError("Invalid traveller count");
+  if (!enquiry || typeof enquiry !== "object" || Array.isArray(enquiry)) throw new RangeError("Invalid enquiry");
+  if (!Number.isSafeInteger(enquiry.travellers) || enquiry.travellers < 1 || enquiry.travellers > 100) throw new RangeError("Invalid traveller count");
+  if (enquiry.travelDate !== undefined) {
+    const travelDate = enquiry.travelDate;
+    const parsedTravelDate = typeof travelDate === "string" ? Date.parse(String(travelDate) + "T00:00:00Z") : Number.NaN;
+    if (!Number.isFinite(parsedTravelDate) || new Date(parsedTravelDate).toISOString().slice(0, 10) !== travelDate) {
+      throw new RangeError("Invalid travel date");
+    }
+  }
+  if (enquiry.message !== undefined && typeof enquiry.message !== "string") {
+    throw new RangeError("Invalid enquiry message");
+  }
   let score = 30;
   const reasons = ["Complete enquiry passed validation"];
 
