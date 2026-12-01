@@ -58,3 +58,44 @@ it("accepts escaped quotes and backslashes in JSON media type parameters", () =>
   expect(isJsonContentType(request('application/json; note="a\\\\b"'))).toBe(true);
   expect(isJsonContentType(request('application/json; note="a\\"'))).toBe(false);
 });
+
+
+describe("bounded JSON request reader edge cases", () => {
+  it("rejects invalid configured byte limits before reading", async () => {
+    const request = () => new Request("http://localhost", { method: "POST", body: "{}" });
+    for (const limit of [0, -1, 1.5, 1_048_577, Number.MAX_SAFE_INTEGER + 1]) {
+      await expect(readLimitedJson(request(), limit)).rejects.toThrow("Invalid JSON body limit");
+    }
+  });
+
+  it("rejects malformed Content-Length values", async () => {
+    for (const value of ["-1", "1.5", "2x", "9007199254740992"]) {
+      const request = new Request("http://localhost", {
+        method: "POST",
+        headers: { "content-length": value },
+        body: "{}",
+      });
+      await expect(readLimitedJson(request)).rejects.toThrow("Invalid Content-Length header");
+    }
+  });
+
+  it("rejects malformed UTF-8 instead of silently replacing invalid bytes", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([0xc3, 0x28]));
+        controller.close();
+      },
+    });
+    const request = new Request("http://localhost", {
+      method: "POST",
+      body,
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+    await expect(readLimitedJson(request)).rejects.toThrow();
+  });
+
+  it("rejects requests with no body", async () => {
+    const request = new Request("http://localhost", { method: "POST" });
+    await expect(readLimitedJson(request)).rejects.toThrow("Missing JSON body");
+  });
+});
