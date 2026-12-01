@@ -10,110 +10,179 @@ export type ItineraryActivity = ItineraryActivityInput & { durationMinutes: numb
 export type ItineraryDay = { day: number; activities: ItineraryActivity[] };
 export type ItinerarySummary = { days: number; plannedActivities: number; plannedMinutes: number; unplannedDays: number };
 
+export class ItineraryValidationError extends Error {}
+
 function toMinutes(value: string): number | null {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;
   const [hours, minutes] = value.split(":").map(Number);
   return hours * 60 + minutes;
 }
 
-function assertValidItineraryDays(days: unknown): asserts days is ItineraryDay[] {
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+/** Read only own data properties; never execute caller-supplied getters. */
+function ownDataValue(record: object, key: string): unknown {
+  const descriptor = Object.getOwnPropertyDescriptor(record, key);
+  if (!descriptor) return undefined;
+  if (!Object.hasOwn(descriptor, "value")) throw new RangeError("Invalid itinerary");
+  return descriptor.value;
+}
+
+/** Reject holes and accessor-backed array indexes instead of reading through them. */
+function ownArrayItem(array: unknown[], index: number): unknown {
+  const descriptor = Object.getOwnPropertyDescriptor(array, String(index));
+  if (!descriptor || !Object.hasOwn(descriptor, "value")) throw new RangeError("Invalid itinerary");
+  return descriptor.value;
+}
+
+function readValidItineraryDays(days: unknown): ItineraryDay[] {
   if (!Array.isArray(days) || days.length > 30) throw new RangeError("Invalid itinerary");
 
   let totalActivities = 0;
+  const normalizedDays: ItineraryDay[] = [];
+
   for (let index = 0; index < days.length; index += 1) {
-    const day = days[index] as Partial<ItineraryDay> | null;
-    if (!day || typeof day !== "object" || day.day !== index + 1 ||
-        !Array.isArray(day.activities) || day.activities.length > 120) {
+    const rawDay = ownArrayItem(days, index);
+    if (!isPlainRecord(rawDay)) throw new RangeError("Invalid itinerary");
+
+    const dayNumber = ownDataValue(rawDay, "day");
+    const rawActivities = ownDataValue(rawDay, "activities");
+    if (dayNumber !== index + 1 || !Array.isArray(rawActivities) || rawActivities.length > 120) {
       throw new RangeError("Invalid itinerary");
     }
-    totalActivities += day.activities.length;
+
+    totalActivities += rawActivities.length;
     if (totalActivities > 300) throw new RangeError("Invalid itinerary");
 
-    const sorted = [...day.activities].sort((left, right) => {
-      if (!left || typeof left.startTime !== "string") return -1;
-      if (!right || typeof right.startTime !== "string") return 1;
-      return left.startTime.localeCompare(right.startTime);
-    });
+    const activities: ItineraryActivity[] = [];
+    for (let activityIndex = 0; activityIndex < rawActivities.length; activityIndex += 1) {
+      const rawActivity = ownArrayItem(rawActivities, activityIndex);
+      if (!isPlainRecord(rawActivity)) throw new RangeError("Invalid itinerary activity");
 
-    let previousEnd: number | null = null;
-    for (const activity of sorted) {
-      const item = activity as Partial<ItineraryActivity> | null;
-      if (!item || typeof item !== "object" || item.day !== day.day ||
-          typeof item.title !== "string" || !item.title.trim() || item.title.trim().length > 160 ||
-          /[\u0000-\u001f\u007f]/.test(item.title) ||
-          typeof item.startTime !== "string" || typeof item.endTime !== "string" ||
-          !Number.isSafeInteger(item.durationMinutes) || (item.durationMinutes ?? 0) < 1 ||
-          (item.location !== undefined && (typeof item.location !== "string" || !item.location.trim() ||
-            item.location.trim().length > 160 || /[\u0000-\u001f\u007f]/.test(item.location)))) {
+      const activityDay = ownDataValue(rawActivity, "day");
+      const title = ownDataValue(rawActivity, "title");
+      const startTime = ownDataValue(rawActivity, "startTime");
+      const endTime = ownDataValue(rawActivity, "endTime");
+      const durationMinutes = ownDataValue(rawActivity, "durationMinutes");
+      const location = ownDataValue(rawActivity, "location");
+
+      if (activityDay !== dayNumber ||
+          typeof title !== "string" || !title.trim() || title.trim().length > 160 ||
+          /[\u0000-\u001f\u007f]/.test(title) ||
+          typeof startTime !== "string" || typeof endTime !== "string" ||
+          !Number.isSafeInteger(durationMinutes) || (durationMinutes as number) < 1 ||
+          (location !== undefined && (typeof location !== "string" || !location.trim() ||
+            location.trim().length > 160 || /[\u0000-\u001f\u007f]/.test(location)))) {
         throw new RangeError("Invalid itinerary activity");
       }
 
-      const start = toMinutes(item.startTime);
-      const end = toMinutes(item.endTime);
-      if (start === null || end === null || end <= start || end - start !== item.durationMinutes) {
+      const start = toMinutes(startTime);
+      const end = toMinutes(endTime);
+      if (start === null || end === null || end <= start || end - start !== durationMinutes) {
         throw new RangeError("Invalid itinerary activity duration");
       }
-      if (previousEnd !== null && start < previousEnd) {
+
+      activities.push({
+        day: dayNumber as number,
+        title: title.trim(),
+        startTime,
+        endTime,
+        location: typeof location === "string" ? location.trim() : undefined,
+        durationMinutes: durationMinutes as number
+      });
+    }
+
+    activities.sort((left, right) => left.startTime.localeCompare(right.startTime));
+    let previousEnd: number | null = null;
+    for (const activity of activities) {
+      const start = toMinutes(activity.startTime);
+      const end = toMinutes(activity.endTime);
+      if (start === null || end === null || (previousEnd !== null && start < previousEnd)) {
         throw new RangeError("Overlapping itinerary activities");
       }
       previousEnd = end;
     }
-  }
-}
 
-export class ItineraryValidationError extends Error {}
+    normalizedDays.push({ day: dayNumber as number, activities });
+  }
+
+  return normalizedDays;
+}
 
 export function buildItinerary(dayCount: number, activities: ItineraryActivityInput[]): ItineraryDay[] {
   if (!Number.isInteger(dayCount) || dayCount < 1 || dayCount > 30) throw new ItineraryValidationError("Trip length must be between 1 and 30 days");
   if (!Array.isArray(activities) || activities.length > 300) throw new ItineraryValidationError("Trip activities must be limited to 300");
   const days: ItineraryDay[] = Array.from({ length: dayCount }, (_, index) => ({ day: index + 1, activities: [] }));
 
-  for (const activity of activities) {
-    if (!activity || typeof activity.title !== "string" || activity.title.trim().length > 160 ||
-        /[\u0000-\u001f\u007f]/.test(activity.title) ||
-        typeof activity.startTime !== "string" || typeof activity.endTime !== "string" ||
-        (activity.location !== undefined && (typeof activity.location !== "string" || !activity.location.trim() || activity.location.trim().length > 160 || /[\u0000-\u001f\u007f]/.test(activity.location)))) {
+  for (let index = 0; index < activities.length; index += 1) {
+    const rawActivity = ownArrayItem(activities, index);
+    if (!isPlainRecord(rawActivity)) throw new ItineraryValidationError("Invalid activity details");
+
+    const day = ownDataValue(rawActivity, "day");
+    const title = ownDataValue(rawActivity, "title");
+    const startTime = ownDataValue(rawActivity, "startTime");
+    const endTime = ownDataValue(rawActivity, "endTime");
+    const location = ownDataValue(rawActivity, "location");
+
+    if (!Number.isInteger(day) || (day as number) < 1 || (day as number) > dayCount ||
+        typeof title !== "string" || !title.trim() || title.trim().length > 160 ||
+        /[\u0000-\u001f\u007f]/.test(title) ||
+        typeof startTime !== "string" || typeof endTime !== "string" ||
+        (location !== undefined && (typeof location !== "string" || !location.trim() ||
+          location.trim().length > 160 || /[\u0000-\u001f\u007f]/.test(location)))) {
       throw new ItineraryValidationError("Invalid activity details");
     }
-    if (!Number.isInteger(activity.day) || activity.day < 1 || activity.day > dayCount) throw new ItineraryValidationError(`Activity day must be between 1 and ${dayCount}`);
-    if (!activity.title.trim()) throw new ItineraryValidationError("Activity title is required");
-    const start = toMinutes(activity.startTime);
-    const end = toMinutes(activity.endTime);
-    if (start === null || end === null || end <= start) throw new ItineraryValidationError("Activity times must be valid and end after they start");
-    days[activity.day - 1].activities.push({ day: activity.day, title: activity.title.trim(), startTime: activity.startTime, endTime: activity.endTime, location: activity.location?.trim(), durationMinutes: end - start });
+
+    const start = toMinutes(startTime);
+    const end = toMinutes(endTime);
+    if (start === null || end === null || end <= start) {
+      throw new ItineraryValidationError("Activity times must be valid and end after they start");
+    }
+
+    days[(day as number) - 1].activities.push({
+      day: day as number,
+      title: title.trim(),
+      startTime,
+      endTime,
+      location: typeof location === "string" ? location.trim() : undefined,
+      durationMinutes: end - start
+    });
   }
 
   for (const day of days) {
-    day.activities.sort((a, b) => a.startTime.localeCompare(b.startTime));
+    day.activities.sort((left, right) => left.startTime.localeCompare(right.startTime));
     for (let index = 1; index < day.activities.length; index += 1) {
       const previousEnd = toMinutes(day.activities[index - 1].endTime)!;
       const currentStart = toMinutes(day.activities[index].startTime)!;
-      if (currentStart < previousEnd) throw new ItineraryValidationError(`Activities overlap on day ${day.day}`);
+      if (currentStart < previousEnd) throw new ItineraryValidationError("Activities overlap on day " + day.day);
     }
   }
   return days;
 }
 
 export function summarizeItinerary(days: ItineraryDay[]): ItinerarySummary {
-  assertValidItineraryDays(days);
+  const validDays = readValidItineraryDays(days);
   return {
-    days: days.length,
-    plannedActivities: days.reduce((count, day) => count + day.activities.length, 0),
-    plannedMinutes: days.reduce((minutes, day) => minutes + day.activities.reduce((total, activity) => total + activity.durationMinutes, 0), 0),
-    unplannedDays: days.filter((day) => day.activities.length === 0).length,
+    days: validDays.length,
+    plannedActivities: validDays.reduce((count, day) => count + day.activities.length, 0),
+    plannedMinutes: validDays.reduce((minutes, day) => minutes + day.activities.reduce((total, activity) => total + activity.durationMinutes, 0), 0),
+    unplannedDays: validDays.filter((day) => day.activities.length === 0).length,
   };
 }
 
 /** Advisory free-time calculation; excludes overnight time and does not book transfers. */
 export function summarizeItineraryGaps(days: ItineraryDay[]): { freeMinutesBetweenActivities: number; gaps: number } {
-  assertValidItineraryDays(days);
+  const validDays = readValidItineraryDays(days);
   let freeMinutesBetweenActivities = 0;
   let gaps = 0;
-  for (const day of days) {
-    const sorted = [...day.activities].sort((a, b) => a.startTime.localeCompare(b.startTime));
-    for (let index = 1; index < sorted.length; index += 1) {
-      const previousEnd = toMinutes(sorted[index - 1].endTime);
-      const nextStart = toMinutes(sorted[index].startTime);
+  for (const day of validDays) {
+    for (let index = 1; index < day.activities.length; index += 1) {
+      const previousEnd = toMinutes(day.activities[index - 1].endTime);
+      const nextStart = toMinutes(day.activities[index].startTime);
       if (previousEnd === null || nextStart === null || nextStart < previousEnd) throw new Error("Invalid itinerary gap");
       if (nextStart > previousEnd) {
         freeMinutesBetweenActivities += nextStart - previousEnd;
