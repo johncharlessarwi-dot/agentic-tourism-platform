@@ -18,3 +18,11 @@ export function normalizeDestination(destination: string): string {
   if (typeof destination !== "string" || destination.length > 160) throw new RangeError("Invalid destination name");
   return destination.trim().replace(/\s+/g, " ");
 }
+
+
+/** Parse the editable traveller-count input without coercing an empty field to zero. */
+export function parseTravellerCount(value: string): number | null {
+  if (typeof value !== "string" || value.trim() === "") return null;
+  const count = Number(value);
+  return Number.isSafeInteger(count) && count >= 1 && count <= 100 ? count : null;
+}
