@@ -35,4 +35,26 @@ describe("analytics input integrity", () => {
     expect(() => aggregateEnquiryMetrics([inheritedRecord as never])).toThrow(/Invalid enquiry record/);
   });
 
+  it("rejects sparse and accessor-backed dataset entries without executing getters", () => {
+    expect(() => aggregateEnquiryMetrics(new Array(1) as never)).toThrow(/Invalid enquiry dataset/);
+    let accessed = false;
+    const records = new Array(1);
+    Object.defineProperty(records, "0", {
+      enumerable: true,
+      get() { accessed = true; throw new Error("untrusted array getter executed"); }
+    });
+    expect(() => aggregateEnquiryMetrics(records as never)).toThrow(/Invalid enquiry dataset/);
+    expect(accessed).toBe(false);
+  });
+
+  it("does not invoke a custom dataset iterator", () => {
+    const records = [{ destination: "Moshi", status: "new" as const, travellers: 2 }];
+    let accessed = false;
+    Object.defineProperty(records, Symbol.iterator, {
+      configurable: true,
+      get() { accessed = true; throw new Error("untrusted iterator getter executed"); }
+    });
+    expect(aggregateEnquiryMetrics(records).totalEnquiries).toBe(1);
+    expect(accessed).toBe(false);
+  });
 });
