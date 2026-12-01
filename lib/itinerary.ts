@@ -128,8 +128,10 @@ export function buildItinerary(dayCount: number, activities: ItineraryActivityIn
     const endTime = ownDataValue(rawActivity, "endTime");
     const location = ownDataValue(rawActivity, "location");
 
-    if (!Number.isInteger(day) || (day as number) < 1 || (day as number) > dayCount ||
-        typeof title !== "string" || !title.trim() || title.trim().length > 160 ||
+    if (!Number.isInteger(day) || (day as number) < 1 || (day as number) > dayCount) {
+      throw new ItineraryValidationError("Activity day must be between " + dayCount);
+    }
+    if (typeof title !== "string" || !title.trim() || title.trim().length > 160 ||
         /[\u0000-\u001f\u007f]/.test(title) ||
         typeof startTime !== "string" || typeof endTime !== "string" ||
         (location !== undefined && (typeof location !== "string" || !location.trim() ||
