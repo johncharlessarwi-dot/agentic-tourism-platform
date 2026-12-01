@@ -3,6 +3,8 @@ import type { TourismEnquiry } from "./tourism";
 export type LeadTemperature = "hot" | "warm" | "cold";
 export type LeadScore = { score: number; temperature: LeadTemperature; reasons: string[] };
 
+const UNSAFE_MESSAGE_CONTROLS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u;
+
 function ownDataValue(record: object, key: string): unknown {
   const descriptor = Object.getOwnPropertyDescriptor(record, key);
   if (!descriptor) return undefined;
@@ -37,7 +39,7 @@ export function scoreEnquiry(enquiry: TourismEnquiry, now = new Date()): LeadSco
     throw new RangeError("Invalid enquiry message");
   }
   if (typeof message === "string" &&
-      (message.length > 2000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(message))) {
+      (message.length > 2000 || UNSAFE_MESSAGE_CONTROLS.test(message))) {
     throw new RangeError("Invalid enquiry message");
   }
 
