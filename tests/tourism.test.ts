@@ -28,3 +28,8 @@ it('rejects malformed destination normalization input',()=>{
  expect(()=>normalizeDestination(5 as never)).toThrow(RangeError);
  expect(()=>normalizeDestination('x'.repeat(161))).toThrow(RangeError);
 });
+
+it("rejects direction overrides and control characters in normalized destinations", () => {
+ expect(() => normalizeDestination("Serengeti\u202e")).toThrow(RangeError);
+ expect(() => normalizeDestination("Serengeti\u0000")).toThrow(RangeError);
+});
