@@ -1,9 +1,18 @@
 import { z } from "zod";
 
+const UNSAFE_DESTINATION_CHARACTERS = /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u;
+
+export function isValidDestinationInput(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const normalized = value.trim();
+  return normalized.length >= 2 && normalized.length <= 120 &&
+    !UNSAFE_DESTINATION_CHARACTERS.test(normalized);
+}
+
 export const enquirySchema = z.object({
   fullName: z.string().trim().min(2, "Name must contain at least 2 characters").max(120).regex(/^[^\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]+$/),
   email: z.string().trim().toLowerCase().max(254).email(),
-  destination: z.string().trim().min(2).max(120).regex(/^[^\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]+$/),
+  destination: z.string().trim().min(2).max(120).refine(isValidDestinationInput, "Invalid destination"),
   travelDate: z.iso.date().optional(),
   travellers: z.number().int().min(1).max(100),
   message: z.string().trim().max(2000).regex(/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]*$/).optional(),
