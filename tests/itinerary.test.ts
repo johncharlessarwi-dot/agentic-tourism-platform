@@ -126,3 +126,83 @@ describe("summary text and aggregate bounds", () => {
     expect(() => summarizeItineraryGaps(oversized)).toThrow(RangeError);
   });
 });
+
+
+describe("untrusted itinerary record safety", () => {
+  it("rejects accessor-backed day and activity fields without executing getters", () => {
+    for (const key of ["day", "activities"]) {
+      let accessed = false;
+      const day: Record<string, unknown> = { day: 1, activities: [] };
+      Object.defineProperty(day, key, {
+        configurable: true,
+        get() {
+          accessed = true;
+          throw new Error("untrusted getter executed");
+        }
+      });
+      expect(() => summarizeItinerary([day] as never)).toThrow(RangeError);
+      expect(accessed).toBe(false);
+    }
+
+    for (const key of ["day", "title", "startTime", "endTime", "durationMinutes", "location"]) {
+      let accessed = false;
+      const activity: Record<string, unknown> = {
+        day: 1,
+        title: "Safari",
+        startTime: "08:00",
+        endTime: "10:00",
+        durationMinutes: 120,
+        location: "Serengeti"
+      };
+      Object.defineProperty(activity, key, {
+        configurable: true,
+        get() {
+          accessed = true;
+          throw new Error("untrusted getter executed");
+        }
+      });
+      expect(() => summarizeItinerary([{ day: 1, activities: [activity] }] as never)).toThrow(RangeError);
+      expect(accessed).toBe(false);
+    }
+  });
+
+  it("rejects sparse day, activity and builder input arrays", () => {
+    expect(() => summarizeItinerary(new Array(1) as never)).toThrow(RangeError);
+    expect(() => summarizeItinerary([{ day: 1, activities: new Array(1) }] as never)).toThrow(RangeError);
+    expect(() => buildItinerary(1, new Array(1) as never)).toThrow(RangeError);
+  });
+
+  it("rejects inherited and exotic day and activity records", () => {
+    const inheritedDay = Object.assign(Object.create({ day: 1 }), { activities: [] });
+    expect(() => summarizeItinerary([inheritedDay] as never)).toThrow(RangeError);
+
+    const exoticActivity = Object.assign(new Date(), {
+      day: 1,
+      title: "Safari",
+      startTime: "08:00",
+      endTime: "10:00",
+      durationMinutes: 120
+    });
+    expect(() => summarizeItinerary([{ day: 1, activities: [exoticActivity] }] as never)).toThrow(RangeError);
+  });
+
+  it("does not execute accessors while building from untrusted activity input", () => {
+    let accessed = false;
+    const activity: Record<string, unknown> = {
+      day: 1,
+      title: "Safari",
+      startTime: "08:00",
+      endTime: "10:00"
+    };
+    Object.defineProperty(activity, "title", {
+      configurable: true,
+      get() {
+        accessed = true;
+        throw new Error("untrusted getter executed");
+      }
+    });
+
+    expect(() => buildItinerary(1, [activity] as never)).toThrow(RangeError);
+    expect(accessed).toBe(false);
+  });
+});
