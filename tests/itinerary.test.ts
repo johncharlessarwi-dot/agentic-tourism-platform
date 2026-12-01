@@ -63,3 +63,33 @@ it('rejects malformed or oversized itinerary summaries',()=>{
 it('rejects malformed gap-analysis input',()=>{
  expect(()=>summarizeItineraryGaps([{day:1,activities:null}] as never)).toThrow(RangeError);
 });
+
+describe("summary validation", () => {
+  const valid = buildItinerary(1, [{ day: 1, title: "Safari", startTime: "08:00", endTime: "10:00" }]);
+
+  it("rejects a duration that does not match the activity times", () => {
+    const malformed = [{ ...valid[0], activities: [{ ...valid[0].activities[0], durationMinutes: 30 }] }];
+    expect(() => summarizeItinerary(malformed)).toThrow(RangeError);
+    expect(() => summarizeItineraryGaps(malformed)).toThrow(RangeError);
+  });
+
+  it("rejects non-positive and non-finite durations", () => {
+    for (const durationMinutes of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const malformed = [{ ...valid[0], activities: [{ ...valid[0].activities[0], durationMinutes }] }];
+      expect(() => summarizeItinerary(malformed)).toThrow(RangeError);
+    }
+  });
+
+  it("rejects non-sequential day identifiers and overlapping summary activities", () => {
+    expect(() => summarizeItinerary([{ ...valid[0], day: 2 }])).toThrow(RangeError);
+    const overlapping = buildItinerary(1, [
+      { day: 1, title: "Morning", startTime: "08:00", endTime: "10:00" },
+      { day: 1, title: "Transfer", startTime: "10:00", endTime: "11:00" }
+    ]);
+    const malformed = [{ ...overlapping[0], activities: [
+      overlapping[0].activities[0],
+      { ...overlapping[0].activities[1], startTime: "09:30", endTime: "10:30", durationMinutes: 60 }
+    ] }];
+    expect(() => summarizeItinerary(malformed)).toThrow(RangeError);
+  });
+});

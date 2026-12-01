@@ -16,6 +16,46 @@ function toMinutes(value: string): number | null {
   return hours * 60 + minutes;
 }
 
+function assertValidItineraryDays(days: unknown): asserts days is ItineraryDay[] {
+  if (!Array.isArray(days) || days.length > 30) throw new RangeError("Invalid itinerary");
+
+  for (let index = 0; index < days.length; index += 1) {
+    const day = days[index] as Partial<ItineraryDay> | null;
+    if (!day || typeof day !== "object" || day.day !== index + 1 ||
+        !Array.isArray(day.activities) || day.activities.length > 120) {
+      throw new RangeError("Invalid itinerary");
+    }
+
+    const sorted = [...day.activities].sort((left, right) => {
+      if (!left || typeof left.startTime !== "string") return -1;
+      if (!right || typeof right.startTime !== "string") return 1;
+      return left.startTime.localeCompare(right.startTime);
+    });
+
+    let previousEnd: number | null = null;
+    for (const activity of sorted) {
+      const item = activity as Partial<ItineraryActivity> | null;
+      if (!item || typeof item !== "object" || item.day !== day.day ||
+          typeof item.title !== "string" || !item.title.trim() ||
+          typeof item.startTime !== "string" || typeof item.endTime !== "string" ||
+          !Number.isSafeInteger(item.durationMinutes) || (item.durationMinutes ?? 0) < 1 ||
+          (item.location !== undefined && typeof item.location !== "string")) {
+        throw new RangeError("Invalid itinerary activity");
+      }
+
+      const start = toMinutes(item.startTime);
+      const end = toMinutes(item.endTime);
+      if (start === null || end === null || end <= start || end - start !== item.durationMinutes) {
+        throw new RangeError("Invalid itinerary activity duration");
+      }
+      if (previousEnd !== null && start < previousEnd) {
+        throw new RangeError("Overlapping itinerary activities");
+      }
+      previousEnd = end;
+    }
+  }
+}
+
 export class ItineraryValidationError extends Error {}
 
 export function buildItinerary(dayCount: number, activities: ItineraryActivityInput[]): ItineraryDay[] {
@@ -50,7 +90,7 @@ export function buildItinerary(dayCount: number, activities: ItineraryActivityIn
 }
 
 export function summarizeItinerary(days: ItineraryDay[]): ItinerarySummary {
-  if (!Array.isArray(days) || days.length > 30 || days.some(day => !day || !Array.isArray(day.activities) || day.activities.length > 120)) throw new RangeError("Invalid itinerary summary");
+  assertValidItineraryDays(days);
   return {
     days: days.length,
     plannedActivities: days.reduce((count, day) => count + day.activities.length, 0),
@@ -61,7 +101,7 @@ export function summarizeItinerary(days: ItineraryDay[]): ItinerarySummary {
 
 /** Advisory free-time calculation; excludes overnight time and does not book transfers. */
 export function summarizeItineraryGaps(days: ItineraryDay[]): { freeMinutesBetweenActivities: number; gaps: number } {
-  if (!Array.isArray(days) || days.length > 30 || days.some(day => !day || !Array.isArray(day.activities) || day.activities.length > 120)) throw new RangeError("Invalid itinerary gaps");
+  assertValidItineraryDays(days);
   let freeMinutesBetweenActivities = 0;
   let gaps = 0;
   for (const day of days) {
