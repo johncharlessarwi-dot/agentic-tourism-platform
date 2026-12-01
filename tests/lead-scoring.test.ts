@@ -18,3 +18,11 @@ it('rejects unsafe direct lead-scoring counts',()=>{
  expect(()=>scoreEnquiry({...base,travellers:-1})).toThrow(RangeError);
  expect(()=>scoreEnquiry({...base,travellers:Infinity})).toThrow(RangeError);
 });
+
+it('rejects impossible travel dates when called outside schema validation',()=>{
+ expect(()=>scoreEnquiry({...base,travelDate:'2026-02-30'})).toThrow(RangeError);
+});
+
+it('rejects malformed optional messages from untyped callers',()=>{
+ expect(()=>scoreEnquiry({...base,message:42 as unknown as string})).toThrow(RangeError);
+});
