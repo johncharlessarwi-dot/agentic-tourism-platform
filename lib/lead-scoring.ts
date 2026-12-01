@@ -3,6 +3,8 @@ import type { TourismEnquiry } from "./tourism";
 export type LeadTemperature = "hot" | "warm" | "cold";
 export type LeadScore = { score: number; temperature: LeadTemperature; reasons: string[] };
 
+const UNSAFE_MESSAGE_CONTROLS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u;
+
 export function scoreEnquiry(enquiry: TourismEnquiry, now = new Date()): LeadScore {
   if (!(now instanceof Date) || !Number.isFinite(now.getTime())) throw new RangeError("Invalid scoring date");
   if (!enquiry || typeof enquiry !== "object" || Array.isArray(enquiry)) throw new RangeError("Invalid enquiry");
@@ -14,7 +16,8 @@ export function scoreEnquiry(enquiry: TourismEnquiry, now = new Date()): LeadSco
       throw new RangeError("Invalid travel date");
     }
   }
-  if (enquiry.message !== undefined && typeof enquiry.message !== "string") {
+  if (enquiry.message !== undefined &&
+      (typeof enquiry.message !== "string" || enquiry.message.length > 2000 || UNSAFE_MESSAGE_CONTROLS.test(enquiry.message))) {
     throw new RangeError("Invalid enquiry message");
   }
   let score = 30;
