@@ -19,4 +19,20 @@ describe("analytics input integrity", () => {
     const metrics = aggregateEnquiryMetrics([{ destination: " Moshi  ", status: "booked", travellers: 2 }]);
     expect(metrics.topDestinations[0].destination).toBe("Moshi");
   });
+  it("rejects accessor-backed and inherited record values without invoking getters", () => {
+    let accessed = false;
+    const accessorRecord = { destination: "Moshi", status: "new" as const, travellers: 2 };
+    Object.defineProperty(accessorRecord, "destination", {
+      enumerable: true,
+      get() { accessed = true; throw new Error("untrusted getter executed"); }
+    });
+    expect(() => aggregateEnquiryMetrics([accessorRecord])).toThrow(/Invalid enquiry record/);
+    expect(accessed).toBe(false);
+
+    const inheritedRecord = Object.create({ destination: "Moshi" }) as { status: "new"; travellers: number };
+    inheritedRecord.status = "new";
+    inheritedRecord.travellers = 2;
+    expect(() => aggregateEnquiryMetrics([inheritedRecord as never])).toThrow(/Invalid enquiry record/);
+  });
+
 });
