@@ -12,10 +12,32 @@ describe("manual follow-up suggestions", () => {
   });
 });
 
-it('rejects unsupported lead temperature instead of silently lowering priority',()=>{
- expect(()=>suggestFollowUp({temperature:'critical' as never,score:90,reasons:[]})).toThrow(RangeError);
+it("rejects unsupported lead temperature instead of silently lowering priority", () => {
+  expect(() => suggestFollowUp({ temperature: "critical" as never, score: 90, reasons: [] })).toThrow(RangeError);
 });
 
-it('rejects absent lead object',()=>{
- expect(()=>suggestFollowUp(null as never)).toThrow(RangeError);
+it("rejects absent lead object", () => {
+  expect(() => suggestFollowUp(null as never)).toThrow(RangeError);
+});
+
+it("rejects accessor-backed lead classifications without executing getters", () => {
+  let accessed = false;
+  const lead = { score: 80, reasons: [] as string[] } as { score: number; temperature: "hot"; reasons: string[] };
+  Object.defineProperty(lead, "temperature", {
+    enumerable: true,
+    get() { accessed = true; throw new Error("untrusted getter executed"); }
+  });
+  expect(() => suggestFollowUp(lead)).toThrow(RangeError);
+  expect(accessed).toBe(false);
+});
+
+it("rejects inherited lead classifications", () => {
+  const lead = Object.assign(Object.create({ temperature: "hot" }), { score: 80, reasons: [] });
+  expect(() => suggestFollowUp(lead as never)).toThrow(RangeError);
+});
+
+it("rejects malformed lead scores and reason collections", () => {
+  expect(() => suggestFollowUp({ score: 101, temperature: "hot", reasons: [] })).toThrow(RangeError);
+  expect(() => suggestFollowUp({ score: 80, temperature: "hot", reasons: null as never })).toThrow(RangeError);
+  expect(() => suggestFollowUp({ score: 80, temperature: "hot", reasons: [42] as never })).toThrow(RangeError);
 });
