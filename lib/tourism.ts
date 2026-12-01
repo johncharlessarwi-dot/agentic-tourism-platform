@@ -15,14 +15,19 @@ export const agentDomains = ["growth-seo", "lead-intelligence", "booking-operati
 export type AgentDomain = (typeof agentDomains)[number];
 
 export function normalizeDestination(destination: string): string {
-  if (typeof destination !== "string" || destination.length > 160) throw new RangeError("Invalid destination name");
+  if (typeof destination !== "string" || destination.length > 160 ||
+      /[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(destination)) {
+    throw new RangeError("Invalid destination name");
+  }
   return destination.trim().replace(/\s+/g, " ");
 }
 
 
 /** Parse the editable traveller-count input without coercing an empty field to zero. */
 export function parseTravellerCount(value: string): number | null {
-  if (typeof value !== "string" || value.trim() === "") return null;
-  const count = Number(value);
+  if (typeof value !== "string") return null;
+  const normalized = value.trim();
+  if (!/^[0-9]{1,3}$/.test(normalized)) return null;
+  const count = Number(normalized);
   return Number.isSafeInteger(count) && count >= 1 && count <= 100 ? count : null;
 }

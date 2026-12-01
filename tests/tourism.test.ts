@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enquirySchema, normalizeDestination } from "../lib/tourism";
+import { enquirySchema, normalizeDestination, parseTravellerCount } from "../lib/tourism";
 
 describe("tourism domain", () => {
   it("accepts a valid guest enquiry", () => {
@@ -27,4 +27,17 @@ it('rejects visual direction spoofing in guest enquiries',()=>{
 it('rejects malformed destination normalization input',()=>{
  expect(()=>normalizeDestination(5 as never)).toThrow(RangeError);
  expect(()=>normalizeDestination('x'.repeat(161))).toThrow(RangeError);
+});
+
+it("rejects direction overrides and control characters in normalized destinations", () => {
+ expect(() => normalizeDestination("Serengeti\u202e")).toThrow(RangeError);
+ expect(() => normalizeDestination("Serengeti\u0000")).toThrow(RangeError);
+});
+
+it("parses only decimal traveller counts in the supported range", () => {
+ expect(parseTravellerCount(" 12 ")).toBe(12);
+ expect(parseTravellerCount("001")).toBe(1);
+ for (const value of ["", "0x10", "1e2", "2.0", "+2", "-1", "Infinity", "101", "1234"]) {
+  expect(parseTravellerCount(value)).toBeNull();
+ }
 });
