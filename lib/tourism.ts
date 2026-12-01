@@ -25,7 +25,9 @@ export function normalizeDestination(destination: string): string {
 
 /** Parse the editable traveller-count input without coercing an empty field to zero. */
 export function parseTravellerCount(value: string): number | null {
-  if (typeof value !== "string" || value.trim() === "") return null;
-  const count = Number(value);
+  if (typeof value !== "string") return null;
+  const normalized = value.trim();
+  if (!/^[0-9]{1,3}$/.test(normalized)) return null;
+  const count = Number(normalized);
   return Number.isSafeInteger(count) && count >= 1 && count <= 100 ? count : null;
 }
