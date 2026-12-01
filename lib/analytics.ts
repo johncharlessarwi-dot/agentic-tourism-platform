@@ -33,13 +33,13 @@ export function aggregateEnquiryMetrics(records: EnquiryMetricInput[]): EnquiryA
     if (!validStatuses.has(status as EnquiryStatus) ||
         typeof travellers !== "number" || !Number.isSafeInteger(travellers) || travellers < 1 || travellers > 100 ||
         typeof destinationValue !== "string" || !destinationValue.trim() || destinationValue.length > 160 ||
-        /[\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]/.test(destinationValue)) {
+        /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(destinationValue)) {
       throw new Error("Invalid enquiry record");
     }
     const statusValue = status as EnquiryStatus;
     statusCounts[statusValue] += 1;
     totalTravellers += travellers;
-    const destination = destinationValue.trim().replace(/\\s+/g, " ");
+    const destination = destinationValue.trim().replace(/\s+/g, " ");
     if (destination) {
       const key = destination.toLocaleLowerCase();
       const previous = destinationCounts.get(key);
