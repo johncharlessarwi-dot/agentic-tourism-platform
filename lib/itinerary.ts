@@ -19,12 +19,15 @@ function toMinutes(value: string): number | null {
 function assertValidItineraryDays(days: unknown): asserts days is ItineraryDay[] {
   if (!Array.isArray(days) || days.length > 30) throw new RangeError("Invalid itinerary");
 
+  let totalActivities = 0;
   for (let index = 0; index < days.length; index += 1) {
     const day = days[index] as Partial<ItineraryDay> | null;
     if (!day || typeof day !== "object" || day.day !== index + 1 ||
         !Array.isArray(day.activities) || day.activities.length > 120) {
       throw new RangeError("Invalid itinerary");
     }
+    totalActivities += day.activities.length;
+    if (totalActivities > 300) throw new RangeError("Invalid itinerary");
 
     const sorted = [...day.activities].sort((left, right) => {
       if (!left || typeof left.startTime !== "string") return -1;
@@ -36,10 +39,12 @@ function assertValidItineraryDays(days: unknown): asserts days is ItineraryDay[]
     for (const activity of sorted) {
       const item = activity as Partial<ItineraryActivity> | null;
       if (!item || typeof item !== "object" || item.day !== day.day ||
-          typeof item.title !== "string" || !item.title.trim() ||
+          typeof item.title !== "string" || !item.title.trim() || item.title.trim().length > 160 ||
+          /[\u0000-\u001f\u007f]/.test(item.title) ||
           typeof item.startTime !== "string" || typeof item.endTime !== "string" ||
           !Number.isSafeInteger(item.durationMinutes) || (item.durationMinutes ?? 0) < 1 ||
-          (item.location !== undefined && typeof item.location !== "string")) {
+          (item.location !== undefined && (typeof item.location !== "string" || !item.location.trim() ||
+            item.location.trim().length > 160 || /[\u0000-\u001f\u007f]/.test(item.location)))) {
         throw new RangeError("Invalid itinerary activity");
       }
 

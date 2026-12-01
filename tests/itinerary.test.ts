@@ -93,3 +93,36 @@ describe("summary validation", () => {
     expect(() => summarizeItinerary(malformed)).toThrow(RangeError);
   });
 });
+
+
+describe("summary text and aggregate bounds", () => {
+  const valid = buildItinerary(1, [{ day: 1, title: "Safari", startTime: "08:00", endTime: "10:00", location: "Serengeti" }]);
+
+  it("rejects oversized or control-character activity titles and locations", () => {
+    const activity = valid[0].activities[0];
+    for (const malformed of [
+      { ...activity, title: "x".repeat(161) },
+      { ...activity, title: "Safari\nAdmin" },
+      { ...activity, location: "x".repeat(161) },
+      { ...activity, location: "Serengeti\u0000Gate" },
+      { ...activity, location: "   " }
+    ]) {
+      expect(() => summarizeItinerary([{ day: 1, activities: [malformed] }])).toThrow(RangeError);
+    }
+  });
+
+  it("rejects summary totals above the builder's 300-activity limit", () => {
+    const oversized = Array.from({ length: 30 }, (_, dayIndex) => ({
+      day: dayIndex + 1,
+      activities: Array.from({ length: 11 }, (_, activityIndex) => ({
+        day: dayIndex + 1,
+        title: "Activity " + activityIndex,
+        startTime: "00:" + String(activityIndex).padStart(2, "0"),
+        endTime: "00:" + String(activityIndex + 1).padStart(2, "0"),
+        durationMinutes: 1
+      }))
+    }));
+    expect(() => summarizeItinerary(oversized)).toThrow(RangeError);
+    expect(() => summarizeItineraryGaps(oversized)).toThrow(RangeError);
+  });
+});
