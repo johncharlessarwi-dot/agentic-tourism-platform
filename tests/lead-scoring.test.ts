@@ -57,3 +57,9 @@ it("rejects control characters and oversized direct messages", () => {
   expect(() => scoreEnquiry({ ...base, message: "trip\u202e spoof" })).toThrow(RangeError);
   expect(() => scoreEnquiry({ ...base, message: "x".repeat(2001) })).toThrow(RangeError);
 });
+
+it("rejects control characters and oversized direct messages while allowing ordinary line breaks", () => {
+ expect(() => scoreEnquiry({ ...base, message: "x".repeat(2001) })).toThrow(RangeError);
+ expect(() => scoreEnquiry({ ...base, message: "note\u0000injected" })).toThrow(RangeError);
+ expect(() => scoreEnquiry({ ...base, message: "line one\nline two" })).not.toThrow();
+});
