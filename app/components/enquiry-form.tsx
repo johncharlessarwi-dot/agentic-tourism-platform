@@ -25,12 +25,12 @@ export function EnquiryForm() {
     if (travellerCount === null) return;
     const message = [
       "Hello SafariOS / John Online Services, I would like tourism assistance.",
-      `Destination: ${cleanDestination}`,
-      `Travellers: ${travellerCount}`,
-      travelDate ? `Preferred travel date: ${travelDate}` : "Travel dates: flexible",
+      "Destination: " + cleanDestination,
+      "Travellers: " + travellerCount,
+      travelDate ? "Preferred travel date: " + travelDate : "Travel dates: flexible",
       "Please share available options and next steps.",
-    ].join("\\n");
-    window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+    ].join("\n");
+    window.open("https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
   }
 
   return (
