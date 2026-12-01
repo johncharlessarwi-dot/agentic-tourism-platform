@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { parseTravellerCount } from "../../lib/tourism";
 
 const whatsappNumber = "255698170989";
 
@@ -8,14 +9,16 @@ const whatsappNumber = "255698170989";
 export function EnquiryForm() {
   const [destination, setDestination] = useState("");
   const [travelDate, setTravelDate] = useState("");
-  const [travellers, setTravellers] = useState(1);
+  const [travellers, setTravellers] = useState("1");
 
   function prepareMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const travellerCount = parseTravellerCount(travellers);
+    if (travellerCount === null) return;
     const message = [
       "Hello SafariOS / John Online Services, I would like tourism assistance.",
       `Destination: ${destination.trim()}`,
-      `Travellers: ${travellers}`,
+      `Travellers: ${travellerCount}`,
       travelDate ? `Preferred travel date: ${travelDate}` : "Travel dates: flexible",
       "Please share available options and next steps.",
     ].join("\n");
@@ -31,7 +34,7 @@ export function EnquiryForm() {
         <input type="date" value={travelDate} onChange={(event) => setTravelDate(event.target.value)} />
       </label>
       <label>Number of travellers
-        <input required type="number" min={1} max={100} value={travellers} onChange={(event) => setTravellers(Number(event.target.value))} />
+        <input required type="number" min={1} max={100} value={travellers} onChange={(event) => setTravellers(event.target.value)} />
       </label>
       <button type="submit" className="primary">Prepare WhatsApp enquiry ↗</button>
       <p className="form-note">A new WhatsApp window opens with your draft. You choose whether to send it. No booking or price is confirmed here.</p>
