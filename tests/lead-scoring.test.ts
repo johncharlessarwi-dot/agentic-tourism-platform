@@ -11,7 +11,7 @@ describe("enquiry lead scoring", () => {
 
 it('rejects invalid scoring clocks rather than corrupting priority',()=>{
  const enquiry={fullName:'Asha',email:'asha@example.com',destination:'Serengeti',travellers:2};
- expect(()=>scoreEnquiry(enquiry,new Date(NaN))).toThrow(RangeError);
+ expect(()=>scoreEnquiry(enquiry as TourismEnquiry,new Date(NaN))).toThrow(RangeError);
 });
 
 it('rejects unsafe direct lead-scoring counts',()=>{
@@ -27,8 +27,51 @@ it('rejects malformed optional messages from untyped callers',()=>{
  expect(()=>scoreEnquiry({...base,message:42 as unknown as string})).toThrow(RangeError);
 });
 
-it('rejects oversized and unsafe direct messages',()=>{
- expect(()=>scoreEnquiry({...base,message:'x'.repeat(2001)})).toThrow(RangeError);
- expect(()=>scoreEnquiry({...base,message:'note\u0000injected'})).toThrow(RangeError);
- expect(()=>scoreEnquiry({...base,message:'line one\nline two'})).not.toThrow();
+it("does not execute accessor-backed scoring fields", () => {
+  for (const key of ["travellers", "travelDate", "message"]) {
+    let accessed = false;
+    const enquiry = { ...base, travelDate: "2026-01-20", message: "Trip details" };
+    Object.defineProperty(enquiry, key, {
+      enumerable: true,
+      get() {
+        accessed = true;
+        throw new Error("untrusted getter executed");
+      },
+    });
+    expect(() => scoreEnquiry(enquiry as TourismEnquiry)).toThrow(RangeError);
+    expect(accessed).toBe(false);
+  }
+});
+
+it("rejects inherited and exotic enquiry records", () => {
+  const inherited = Object.assign(Object.create({ travellers: 2 }), {
+    fullName: "Asha Mushi",
+    email: "asha@example.com",
+    destination: "Serengeti",
+  });
+  expect(() => scoreEnquiry(inherited as TourismEnquiry)).toThrow(RangeError);
+  expect(() => scoreEnquiry(Object.assign(new Date(), { travellers: 2 }) as never)).toThrow(RangeError);
+});
+
+it("rejects control characters and oversized direct messages", () => {
+  expect(() => scoreEnquiry({ ...base, message: "trip\u202e spoof" })).toThrow(RangeError);
+  expect(() => scoreEnquiry({ ...base, message: "x".repeat(2001) })).toThrow(RangeError);
+});
+
+it("rejects control characters and oversized direct messages while allowing ordinary line breaks", () => {
+ expect(() => scoreEnquiry({ ...base, message: "x".repeat(2001) })).toThrow(RangeError);
+ expect(() => scoreEnquiry({ ...base, message: "note\u0000injected" })).toThrow(RangeError);
+ expect(() => scoreEnquiry({ ...base, message: "line one\nline two" })).not.toThrow();
+});
+
+it("fails closed when enquiry proxy reflection traps throw", () => {
+  const prototypeTrap = new Proxy({}, {
+    getPrototypeOf() { throw new Error("untrusted prototype trap"); }
+  });
+  expect(() => scoreEnquiry(prototypeTrap as never)).toThrow(RangeError);
+
+  const descriptorTrap = new Proxy({ travellers: 2 }, {
+    getOwnPropertyDescriptor() { throw new Error("untrusted descriptor trap"); }
+  });
+  expect(() => scoreEnquiry(descriptorTrap as TourismEnquiry)).toThrow(RangeError);
 });
