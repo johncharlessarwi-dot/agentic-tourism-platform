@@ -35,6 +35,9 @@ export function suggestFollowUp(lead: LeadScore): FollowUpSuggestion {
     }
   }
 
+  const expectedTemperature = (score as number) >= 70 ? "hot" : (score as number) >= 45 ? "warm" : "cold";
+  if (temperature !== expectedTemperature) throw new RangeError("Invalid lead classification");
+
   if (temperature === "hot") {
     return { priority: "high", suggestedAction: "Review availability and prepare a personal response", requiresHumanApproval: true };
   }
