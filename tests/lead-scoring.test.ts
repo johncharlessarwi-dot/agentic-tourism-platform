@@ -63,3 +63,15 @@ it("rejects control characters and oversized direct messages while allowing ordi
  expect(() => scoreEnquiry({ ...base, message: "note\u0000injected" })).toThrow(RangeError);
  expect(() => scoreEnquiry({ ...base, message: "line one\nline two" })).not.toThrow();
 });
+
+it("fails closed when enquiry proxy reflection traps throw", () => {
+  const prototypeTrap = new Proxy({}, {
+    getPrototypeOf() { throw new Error("untrusted prototype trap"); }
+  });
+  expect(() => scoreEnquiry(prototypeTrap as never)).toThrow(RangeError);
+
+  const descriptorTrap = new Proxy({ travellers: 2 }, {
+    getOwnPropertyDescriptor() { throw new Error("untrusted descriptor trap"); }
+  });
+  expect(() => scoreEnquiry(descriptorTrap as TourismEnquiry)).toThrow(RangeError);
+});
