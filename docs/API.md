@@ -73,3 +73,8 @@ The score and reasons vary by group size, travel date, and message detail. **Val
 | `500` | The service could not process the request |
 
 The POST routes mark success and error responses `Cache-Control: no-store`. Validation failures return a generic error rather than reflecting submitted fields. Unexpected processing failures emit a fixed log event without request bodies, guest identifiers, or exception details. Add authentication, rate limits, observability, data protection and human verification before building an operator inbox or sending quotes.
+
+
+## Health
+
+`GET /api/health` returns the service status, service identifier, package version and response timestamp. The response uses `Cache-Control: no-store` so monitoring checks always receive a fresh status.
