@@ -41,3 +41,16 @@ it("rejects malformed lead scores and reason collections", () => {
   expect(() => suggestFollowUp({ score: 80, temperature: "hot", reasons: null as never })).toThrow(RangeError);
   expect(() => suggestFollowUp({ score: 80, temperature: "hot", reasons: [42] as never })).toThrow(RangeError);
 });
+
+it("rejects score and temperature combinations that would misroute follow-up priority", () => {
+  expect(() => suggestFollowUp({ score: 80, temperature: "cold", reasons: [] })).toThrow(RangeError);
+  expect(() => suggestFollowUp({ score: 30, temperature: "hot", reasons: [] })).toThrow(RangeError);
+  expect(() => suggestFollowUp({ score: 60, temperature: "hot", reasons: [] })).toThrow(RangeError);
+});
+
+it("accepts the exact score boundaries for each follow-up temperature", () => {
+  expect(suggestFollowUp({ score: 44, temperature: "cold", reasons: [] }).priority).toBe("low");
+  expect(suggestFollowUp({ score: 45, temperature: "warm", reasons: [] }).priority).toBe("normal");
+  expect(suggestFollowUp({ score: 69, temperature: "warm", reasons: [] }).priority).toBe("normal");
+  expect(suggestFollowUp({ score: 70, temperature: "hot", reasons: [] }).priority).toBe("high");
+});
