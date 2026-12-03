@@ -12,7 +12,7 @@ function ownDataValue(record: object, key: string): unknown {
   return descriptor.value;
 }
 
-export function scoreEnquiry(enquiry: TourismEnquiry, now = new Date()): LeadScore {
+function scoreEnquiryUnsafe(enquiry: TourismEnquiry, now = new Date()): LeadScore {
   if (!(now instanceof Date) || !Number.isFinite(now.getTime())) throw new RangeError("Invalid scoring date");
   if (!enquiry || typeof enquiry !== "object" || Array.isArray(enquiry)) throw new RangeError("Invalid enquiry");
   const prototype = Object.getPrototypeOf(enquiry);
@@ -74,4 +74,15 @@ export function scoreEnquiry(enquiry: TourismEnquiry, now = new Date()): LeadSco
   const boundedScore = Math.min(100, score);
   const temperature: LeadTemperature = boundedScore >= 70 ? "hot" : boundedScore >= 45 ? "warm" : "cold";
   return { score: boundedScore, temperature, reasons };
+}
+
+export function scoreEnquiry(enquiry: TourismEnquiry, now = new Date()): LeadScore {
+  try {
+    return scoreEnquiryUnsafe(enquiry, now);
+  } catch (error) {
+    if (error instanceof RangeError) throw error;
+    // Proxy reflection traps and malformed Date overrides must fail as input,
+    // not escape as an unexpected server error.
+    throw new RangeError("Invalid enquiry");
+  }
 }
