@@ -22,3 +22,6 @@
 
 /* form polish: form clarity and disabled-state feedback */
 :where(input,select,textarea)::placeholder{color:var(--muted);opacity:1} :where(button:disabled){opacity:.55;cursor:not-allowed} .destination-filters label{min-width:0} .enquiry-form label{min-width:0}
+
+/* Typography rhythm and content wrapping */
+:where(h1,h2,h3){text-wrap:balance}:where(p,li){text-wrap:pretty}.destination-grid>*{min-width:0}
