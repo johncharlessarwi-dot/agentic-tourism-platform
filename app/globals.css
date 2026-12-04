@@ -19,3 +19,6 @@
   html { scroll-behavior: auto; }
   *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* form polish: form clarity and disabled-state feedback */
+:where(input,select,textarea)::placeholder{color:var(--muted);opacity:1} :where(button:disabled){opacity:.55;cursor:not-allowed} .destination-filters label{min-width:0} .enquiry-form label{min-width:0}
