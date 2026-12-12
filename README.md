@@ -10,6 +10,8 @@
 
 # SafariOS — East African Tourism Intelligence
 
+[![Proprietary License](https://img.shields.io/badge/license-Proprietary-red.svg)](LICENSE)
+
 [![CI](https://github.com/johncharlessarwi-dot/agentic-tourism-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/johncharlessarwi-dot/agentic-tourism-platform/actions/workflows/ci.yml)
 
 **Discover destinations · Plan itineraries · Qualify guest enquiries · Keep people in control**
