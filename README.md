@@ -1,6 +1,7 @@
 <p align="center">
   <br />
   <a href="https://wa.me/255698170989">Chat na John kwenye WhatsApp · +255 698 170 989</a>
+  · <a href="https://john-charles-sarwi-portfolio.vercel.app/">Developer portfolio</a>
 </p>
 
 <div align="center">
