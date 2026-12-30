@@ -38,7 +38,8 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}
+  return <html lang="en"><body>
+        <script src="/christmas-theme/christmas-theme.js" defer />{children}
 <p style={{ textAlign: "center", padding: "0.75rem" }}>
   Developed by John Charles Sarwi · <a href="https://wa.me/255698170989">Contact the developer on WhatsApp</a>
 </p>
