@@ -14,6 +14,6 @@ export default function Home() {
     <section className="section" id="capabilities"><div className="section-head"><div><div className="eyebrow">THE OPERATING SYSTEM</div><h2>One platform. Specialized agents.</h2></div><p>Each capability is designed around a practical business outcome, with human approval for consequential actions.</p></div><div className="cards">{capabilities.map((item) => <article className="cap-card" key={item.number}><div className="card-top"><span>{item.number}</span><span className="status">{item.status}</span></div><h3>{item.name}</h3><p>{item.detail}</p><div className="card-line" /></article>)}</div></section>
     <section className="section" id="enquire"><div className="section-head"><div><div className="eyebrow">PLAN A JOURNEY</div><h2>Start a tourism enquiry.</h2></div><p>Tell us the destination and prepare a message to our WhatsApp team. You remain in control before sending.</p></div><EnquiryForm /></section>
     <section className="principle"><div className="eyebrow">OUR DESIGN PRINCIPLE</div><p>AI should reduce repetitive work — <em>not remove human judgment.</em></p><span>Permission-aware tools · Clear audit trails · Measurable outcomes</span></section>
-    <footer><span>SAFARIOS / AGENTIC TOURISM PLATFORM</span><span>Created by JOHN ONLINE SERVICES AND APPLICATIONS</span></footer>
+    <footer><span>SAFARIOS / AGENTIC TOURISM PLATFORM</span><span>Happy New Year 2027 · © 2027 · Created by JOHN ONLINE SERVICES AND APPLICATIONS</span></footer>
   </main>;
 }
